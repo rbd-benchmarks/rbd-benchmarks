@@ -1,0 +1,68 @@
+diff --git a/experiments/run_all_check.sh b/experiments/run_all_check.sh
+index 4b64427..78edb95 100755
+--- a/experiments/run_all_check.sh
++++ b/experiments/run_all_check.sh
+@@ -31,3 +31,4 @@ do
+ done
+ cd $HERE
+ echo "Done!"
++! grep -L "All the results were good" $RESULTS_PATH/*/*.out | grep .   # lists the checks that failed, exit code 1
+diff --git a/testbenches/pinocchio/pinocchio.mk b/testbenches/pinocchio/pinocchio.mk
+index 1e521b8..c6995bd 100644
+--- a/testbenches/pinocchio/pinocchio.mk
++++ b/testbenches/pinocchio/pinocchio.mk
+@@ -9,6 +9,7 @@ CXXFLAGS += -O3 -DNDEBUG -std=c++11
+ 
+ LDFLAGS += $(shell pkg-config --libs pinocchio)
+ LDFLAGS += -rdynamic
++LDFLAGS += -Wl,-rpath,$(RBD_BENCHMARKS_PATH)/libs/pinocchio/install/lib
+ 
+ $(TARGET): $(TARGET).o
+ 	$(CXX) $(TARGET).o  -o $(TARGET) $(LDFLAGS)
+diff --git a/testbenches/rbdjl/check_rbdjl/check_rbdjl.cc b/testbenches/rbdjl/check_rbdjl/check_rbdjl.cc
+index 17493b9..74d4286 100644
+--- a/testbenches/rbdjl/check_rbdjl/check_rbdjl.cc
++++ b/testbenches/rbdjl/check_rbdjl/check_rbdjl.cc
+@@ -64,9 +64,9 @@ int main(int argc, char *argv[])
+   std::string robot_model=ROBOT_MODEL;
+ 
+   // Parse arguments.
+-  char *urdf = RBD_BENCHMARKS_DIR"/description/urdf/"ROBOT_MODEL".urdf";
++  char *urdf = RBD_BENCHMARKS_DIR"/description/urdf/" ROBOT_MODEL ".urdf";
+   bool floating = FLOATING;
+-  char *csv = RBD_BENCHMARKS_DIR"/csv/rbdjl/"ROBOT_MODEL"_inputs.csv";
++  char *csv = RBD_BENCHMARKS_DIR"/csv/rbdjl/" ROBOT_MODEL "_inputs.csv";
+   int c;
+   opterr = 0;
+ 
+@@ -194,26 +194,26 @@ int main(int argc, char *argv[])
+ 
+   std::cout << "TEST RESULTS" << std::endl;
+   // Import CSV output
+-  std::string output_filename = RBD_BENCHMARKS_DIR"/csv/rbdl/"+robot_model+nmcsv;
++  std::string output_filename = RBD_BENCHMARKS_DIR"/csv/rbdjl/"+robot_model+nmcsv;
+   std::ifstream output_csv(output_filename.c_str());
+   output_csv >> row;
+ 
+   bool flag_wrong = false;
+ 
+ #ifdef RNEA_ALG
+-  for(int j=0;j<tot_q;++j)
++  for(int j=0;j<tot_qdot;++j)
+   {
+     double res = tau_data[j];
+     double truth = atof(row[j].c_str());
+ #elif  CRBA_ALG
+   for(int colN = 0; colN < tot_qdot; colN++)
+-    for(int rowN = col; rowN < tot_qdot; rowN++)
++    for(int rowN = colN; rowN < tot_qdot; rowN++)
+     {
+       int j = (colN * tot_qdot) + rowN;
+       double res = M_data[j];
+       double truth = atof(row[j].c_str());
+ #elif  ABA_ALG
+-  for(int j=0;j<tot_q;++j)
++  for(int j=0;j<tot_qdot;++j)
+   {
+     double res = vd_data[j];
+     double truth = atof(row[j].c_str());
